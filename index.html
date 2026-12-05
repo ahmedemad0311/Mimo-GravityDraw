@@ -1,0 +1,101 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mimo GravityDraw | ارسم بالجاذبية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://ahmedemad0311.github.io/Mimo-Assets/mimo-intro.js"></script>
+<style>*{margin:0;padding:0;box-sizing:border-box}
+:root{--ac:#ff4757;--ac2:#e11d2e;--bg:#0b0b0d;--card:#151518;--line:#26262b;--mut:#9aa0a6}
+body{background:radial-gradient(circle at 20% 0%,#1c0a0e,#0b0b0d 55%);color:#fff;font-family:Cairo,system-ui,Tahoma,sans-serif;min-height:100vh;overflow-x:hidden}
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(10px);background:#0b0b0dcc;border-bottom:1px solid var(--line)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+.logo{font-weight:900;color:var(--ac)}
+.back{color:#cfd3d7;text-decoration:none;font-size:.85rem;border:1px solid var(--line);padding:6px 12px;border-radius:999px;transition:.2s}
+.back:hover{border-color:var(--ac);color:#fff}
+main{padding-bottom:40px}
+h1{font-size:clamp(1.25rem,5vw,1.9rem);margin:18px 0 4px}
+.sub{color:var(--mut);font-size:.88rem;margin-bottom:14px;line-height:1.7}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 10px 30px #0006}
+canvas{display:block;width:100%;height:auto;border-radius:14px;background:#08080a;touch-action:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-family:inherit;font-weight:700;cursor:pointer;transition:.2s;font-size:.88rem;white-space:nowrap}
+.btn:hover{background:#ff5f6d}
+.btn.ghost{background:#1d1d22;border:1px solid var(--line);color:#e9e9e9}
+.btn:active{transform:scale(.96)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;font-size:.85rem;color:var(--mut)}
+input[type=range]{accent-color:var(--ac);width:120px}
+.chip{width:26px;height:26px;border-radius:50%;border:2px solid #fff3;cursor:pointer}
+.chip.on{border-color:#fff;transform:scale(1.1)}
+.msg{font-size:.82rem;color:#ffb4bb;min-height:18px;margin-top:6px}
+.foot{text-align:center;color:#5b5f66;font-size:.75rem;padding:18px 0}
+
+.ctl{display:flex;align-items:center;gap:8px;background:#151518;border:1px solid var(--line);padding:8px 12px;border-radius:12px;color:#dfe3e7}
+#cv{aspect-ratio:4/3}
+@media(min-width:760px){#cv{aspect-ratio:16/9}}
+</style></head><body>
+<div class="nav"><div class="wrap"><div class="logo">🪂 Mimo GravityDraw</div><a class="back" href="https://ahmedemad0311.github.io/Ahmed-Qunana-Portfolio/">← البورتفوليو</a></div></div>
+<main class="wrap">
+<h1>ارسم بالجاذبية 🪂</h1>
+<p class="sub">ارسم بإيدك والأشكال بتقع وبتترطم في الأرض وبتتصادم مع بعض. غيّر الجاذبية وشوف الفرق.</p>
+<div class="panel">
+<canvas id="cv"></canvas>
+<div class="row" style="justify-content:space-between"><span>عدد الأشكال: <b id="n">0</b></span><span id="mode">دوائر</span></div>
+</div>
+<div class="row">
+<label class="ctl"><span>الحجم</span><input type="range" id="sz" min="4" max="22" value="9"></label>
+<label class="ctl"><span>الجاذبية</span><input type="range" id="gr" min="0" max="120" value="45"></label>
+</div>
+<div class="row" id="cols">
+<i class="chip on" style="background:#ff4757" data-c="#ff4757"></i>
+<i class="chip" style="background:#ffd166" data-c="#ffd166"></i>
+<i class="chip" style="background:#4ade80" data-c="#4ade80"></i>
+<i class="chip" style="background:#38bdf8" data-c="#38bdf8"></i>
+<i class="chip" style="background:#c084fc" data-c="#c084fc"></i>
+<i class="chip" style="background:#fff" data-c="#ffffff"></i>
+</div>
+<div class="tools">
+<button class="btn ghost" id="shape">🔷 بدّل الشكل</button>
+<button class="btn ghost" id="rain">🌧️ مطر أشكال</button>
+<button class="btn ghost" id="clr">🧹 امسح</button>
+<button class="btn ghost" id="png">💾 حفظ PNG</button>
+</div>
+<div class="msg" id="msg"></div>
+<div class="foot">Mimo GravityDraw · فيزياء بسيطة بجافاسكريبت خالص</div>
+</main>
+<script>
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+let W=0,H=0,dpr=Math.min(2,window.devicePixelRatio||1);
+function fit(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0)}
+let balls=[],color='#ff4757',square=false,drag=false,lastP=null;
+const sz=document.getElementById('sz'),gr=document.getElementById('gr');
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');color=c.dataset.c});
+function spawn(x,y,vx,vy){if(balls.length>170)balls.shift();const r=+sz.value;balls.push({x,y,vx:vx||(Math.random()-.5)*1.2,vy:vy||0,r,c:color,sq:square})}
+function pos(e){const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag=true;lastP=pos(e);spawn(lastP.x,lastP.y)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);const d=Math.hypot(p.x-lastP.x,p.y-lastP.y);if(d>14){const n=Math.min(6,Math.ceil(d/18));for(let i=1;i<=n;i++){const k=i/n;spawn(lastP.x+(p.x-lastP.x)*k,lastP.y+(p.y-lastP.y)*k,(p.x-lastP.x)*0.06,(p.y-lastP.y)*0.06)}lastP=p}});
+addEventListener('pointerup',()=>{drag=false});addEventListener('pointercancel',()=>{drag=false});
+function step(){
+ const G=+gr.value/100;
+ for(const b of balls){b.vy+=G;b.vy*=0.995;b.vx*=0.995;b.x+=b.vx;b.y+=b.vy;
+  if(b.x-b.r<0){b.x=b.r;b.vx=Math.abs(b.vx)*0.7}
+  if(b.x+b.r>W){b.x=W-b.r;b.vx=-Math.abs(b.vx)*0.7}
+  if(b.y+b.r>H){b.y=H-b.r;b.vy=-Math.abs(b.vy)*0.55;if(Math.abs(b.vy)<0.5)b.vy=0}
+  if(b.y-b.r<0){b.y=b.r;b.vy=Math.abs(b.vy)*0.5}
+ }
+ for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
+  const a=balls[i],b=balls[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),mn=a.r+b.r;
+  if(d>0&&d<mn){const nx=dx/d,ny=dy/d,ov=(mn-d)/2;a.x-=nx*ov;a.y-=ny*ov;b.x+=nx*ov;b.y+=ny*ov;
+   const p=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(p>0){a.vx-=p*nx*0.6;a.vy-=p*ny*0.6;b.vx+=p*nx*0.6;b.vy+=p*ny*0.6}}
+ }
+ g.fillStyle='#08080a';g.fillRect(0,0,W,H);
+ g.strokeStyle='#ffffff10';g.lineWidth=1;for(let y=H-1;y>0;y-=60){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+ for(const b of balls){g.save();g.shadowColor=b.c;g.shadowBlur=14;g.fillStyle=b.c;
+  if(b.sq){g.fillRect(b.x-b.r,b.y-b.r,b.r*2,b.r*2)}else{g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill()}
+  g.restore()}
+ document.getElementById('n').textContent=balls.length;
+ requestAnimationFrame(step);
+}
+document.getElementById('shape').onclick=()=>{square=!square;document.getElementById('mode').textContent=square?'مربعات':'دوائر'};
+document.getElementById('rain').onclick=()=>{for(let i=0;i<26;i++)setTimeout(()=>spawn(20+Math.random()*(W-40),-20),i*45)};
+document.getElementById('clr').onclick=()=>{balls=[]};
+document.getElementById('png').onclick=()=>{const a=document.createElement('a');a.download='mimo-gravity.png';a.href=cv.toDataURL('image/png');a.click()};
+new ResizeObserver(fit).observe(cv);fit();requestAnimationFrame(step);
+</script></body></html>
